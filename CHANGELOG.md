@@ -23,3 +23,6 @@
 - Places: map of northern Mozambique with district circles and demo-plot squares; click a district to see its villages.
 - Lessons: the same drill-down starting from the five modules.
 - Overview: key-metric tiles open Trends on that measure; new Top districts section with the map (like Triber's Top cities).
+
+## 1.4.1 (2026-11-28)
+- Matokipedo branding footer ("Live infrastructure monitoring by Matokipedo" with the avatar) under the version footer on every screen, from the shared `mk-brand.js` snippet; it takes the footer's own colour in every theme.
