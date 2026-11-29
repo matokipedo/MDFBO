@@ -13,3 +13,5 @@ Think of it as setting up a sound system for a new venue: plug in the mixer (Sup
 9. **Sound-check.** Finish one lesson on a phone, see it under Sessions and Pipeline health, then delete it.
 
 10. **Team (1.3.0).** Paste `supabase/migrations/20261127000000_team_by_email.sql` into the SQL editor and Run. Then Settings → Team lets the owner add technicians by email.
+
+11. **Roles and two-step sign-in (1.6.0).** Paste `supabase/migrations/20261130000000_rbac_iam_pam.sql`, then `supabase/migrations/20261130010000_board_reports.sql` into the SQL editor and Run each. Next sign-in, the super admin sets up two-step sign-in with a free open-source app (Aegis, Ente Auth or FreeOTP). Then Access → Give or change access. Break-glass: if every super admin loses their phone, run in the SQL editor `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'YOUR EMAIL');` and set up two-step again.

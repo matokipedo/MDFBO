@@ -33,3 +33,14 @@
 - Overview: season line (November, or December in some regions, to April/May) and Programme targets tiles: active lead farmers of 300, districts of 11, average group size, share of trainings with 8–25 farmers.
 - Period picker: "This season (Nov–May)". Trends: split by Role.
 - Database: reporter_role column on sessions, questions and photos (migration 20261129000000_role_organogram.sql).
+
+## 1.6.0 (2026-11-30)
+- Role-based access built on the organogram (IAM / PAM, RBAC): 11 roles in 7 tiers. Privileged: super admin, access admin. Leadership: C-suite / executive. Oversight: auditor. Programme: PROMAS programme manager and officer. Field: agrodealer (own shop), technician (own lead farmers), lead farmer (own district totals). External: stakeholder / donor (totals only, time-boxed). Community: farmer (kit only).
+- Least privilege in the database (Row Level Security), scoped by agrodealer, technician and district; the screen only shows the tabs a role can use.
+- Two-step sign-in (free TOTP apps) required for super admin, admin, C-suite, auditor and programme manager; privileged sessions sign out after 30 idle minutes.
+- Separation of duties: nobody changes or reviews their own access; access admins manage people but see no programme data; admin and super admin grants need a second super admin when there is one (logged waiver otherwise); the last super admin cannot be removed from the app.
+- Access tab: key figures (missing two-step, reviews due, inactive 90 days, ending soon), approvals, give / change / pause / remove access with a reason, access review (Keep / Remove), who-can-do-what matrix and role map, CSV evidence.
+- Audit log tab: every access change, review, approval, back-office edit and delete, and sign-ins; append-only and hash-chained ("Check the chain" proves nothing was changed).
+- Reports tab: the executive summary and the full build report as pages, readable only by C-suite, stakeholders and the super admin (RLS); each opening is logged. Live numbers: totals by district, crop, module and month with no names or phones; print or save as PDF with the site footer.
+- Old roles carry over: owner → super admin, editor → programme manager, viewer → programme officer.
+- Migrations 20261130000000_rbac_iam_pam.sql and 20261130010000_board_reports.sql; tests supabase/tests/rbac_test.sql (49 checks, Postgres 16).
