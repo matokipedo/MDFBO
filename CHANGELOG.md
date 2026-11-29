@@ -26,3 +26,10 @@
 
 ## 1.4.1 (2026-11-28)
 - Matokipedo branding footer ("Live infrastructure monitoring by Matokipedo" with the avatar) under the version footer on every screen, from the shared `mk-brand.js` snippet; it takes the footer's own colour in every theme.
+
+## 1.5.0 (2026-11-29)
+- Crops: field crops (maize, sesame, pigeon pea, groundnuts) and horticulture (tomato, cabbage, onion, couve / leafy vegetables) in the demo plot form, tables and Trends.
+- Organogram on Partners & people: agrodealer → technician → lead farmers (target 300 in 11 districts) → farmers (8–25 per training), with live counts. New Technicians list and form; lead farmers link to a technician.
+- Overview: season line (November, or December in some regions, to April/May) and Programme targets tiles: active lead farmers of 300, districts of 11, average group size, share of trainings with 8–25 farmers.
+- Period picker: "This season (Nov–May)". Trends: split by Role.
+- Database: reporter_role column on sessions, questions and photos (migration 20261129000000_role_organogram.sql).
