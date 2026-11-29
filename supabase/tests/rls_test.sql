@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP 1
 -- idempotent re-run
 \i ../schema.sql
-insert into auth.users values ('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');
+insert into auth.users(id) values ('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');
 -- anon inserts work, reads return 0
 set role anon; select set_config('request.jwt.role','anon',false);
 insert into training_sessions(device_id,crop,module_id,steps_completed,farmers_present,women_present,could_demonstrate,is_sample) values ('dev-abc-123','maize','m2',6,30,18,21,true);
@@ -20,7 +20,7 @@ set role authenticated; select set_config('request.jwt.sub','22222222-2222-4222-
 select 'non-admin sees sessions: '||count(*) from training_sessions;
 reset role;
 -- first owner claim
-set role authenticated; select set_config('request.jwt.sub','11111111-1111-4111-8111-111111111111',false);
+set role authenticated; select set_config('request.jwt.sub','11111111-1111-4111-8111-111111111111',false), set_config('request.jwt.aal','aal2',false);
 select claim_first_owner();
 select 'owner sees sessions: '||count(*) from training_sessions;
 select 'sample flag forced false for anon: '||bool_and(not is_sample) from training_sessions;
@@ -29,7 +29,7 @@ insert into demo_plots(crop,variety,planting_date,lat,lon,status) values ('maize
 reset role;
 set role authenticated; select set_config('request.jwt.sub','22222222-2222-4222-8222-222222222222',false);
 select claim_first_owner() as second_claim;
-do $$ begin perform set_admin_role('22222222-2222-4222-8222-222222222222','owner'); raise exception 'non-owner promoted'; exception when insufficient_privilege then raise notice 'PASS only owner sets roles'; end $$;
+do $$ begin perform access_grant('x@example.org','super_admin',null,null,'{}',null,'promote me'); raise exception 'non-owner promoted'; exception when insufficient_privilege then raise notice 'PASS only admins set roles'; end $$;
 reset role;
 \i ../remove_samples.sql
 select 'agrodealers after remove: '||count(*) from agrodealers;

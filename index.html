@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="1.5.0">
+<meta name="app-version" content="1.6.0">
 <title>MDF back office</title>
 <meta name="theme-color" content="#0f1512">
 <meta name="color-scheme" content="dark light">
@@ -37,7 +37,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <script defer src="mk-brand.js?v=1.0.0" data-target=".vfoot"></script>
-<script src="config.js?v=1.4.1"></script>
+<script src="config.js?v=1.6.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <style>
 /* MDF colours: field green + maize gold. Same token names everywhere so every tab looks the same. */
@@ -60,7 +60,7 @@ a{color:var(--acc-text)}
 .hdr{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:10;flex-wrap:wrap}
 .hdr img{height:30px;border-radius:7px}.hdr b{font-weight:900;letter-spacing:.05em;font-size:18px}.hdr .tag{color:var(--muted);font-size:12px;border:1px solid var(--line);border-radius:99px;padding:2px 10px}
 .hdr .sp{flex:1}.hdr small{color:var(--muted)}
-nav{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+nav{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex-wrap:wrap}
 nav button{background:none;border:0;padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
 nav button[aria-selected=true]{color:var(--text);border-color:var(--acc);font-weight:600}
 nav .n{background:var(--acc);color:var(--onacc);border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;margin-left:6px}
@@ -119,6 +119,14 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 dialog::backdrop{background:rgba(0,0,0,.65)}
 @keyframes skel{0%{opacity:.45}50%{opacity:.9}100%{opacity:.45}}.skel{background:var(--card);border-radius:8px;animation:skel 1.3s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.skel{animation:none}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:8px;padding:9px 14px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}#toast.show{opacity:1}
+.acmap{display:grid;gap:14px}.acth{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.acrow{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.acrole{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--card)}.acrole small{font-size:12px;line-height:1.35}
+table.mx th{font-size:11px;white-space:normal;vertical-align:bottom;text-align:center}table.mx th:first-child{text-align:left}table.mx td.c{text-align:center;color:var(--acc-text);font-size:12px}
+.doc{font-size:clamp(15px,1.05vw,18px);line-height:1.6}.doc h2.dt{font-size:clamp(22px,2vw,30px);margin:6px 0 4px}.doc h3{margin:26px 0 8px;font-size:clamp(17px,1.3vw,21px)}.doc ul,.doc ol{padding-left:22px}.doc li{margin:4px 0}.doc li.tk{list-style:none;margin-left:-18px}.doc hr{border:0;border-top:1px solid var(--line);margin:22px 0}.doc td,.doc th{vertical-align:top}
+.conf{display:inline;font-size:.78em;font-weight:600;border-radius:6px;padding:1px 6px;border:1px solid var(--line);color:var(--muted);white-space:normal}.conf.virtually{color:var(--ok);border-color:var(--ok)}.conf.highly{color:var(--acc-text);border-color:var(--acc)}.conf.moderately,.conf.speculative,.conf.low{color:var(--warn);border-color:var(--warn)}
+.mxn{display:none}@media (max-width:760px){.mxw{display:none}.mxn{display:block}}
+@media print{.hdr,nav,#toast,.noprint,dialog{display:none!important}.card,.kt{break-inside:avoid}main{max-width:none}}
 .vfoot{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 32px}
 .orgc .org{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line,#2e4535);border-radius:12px}.orgc .org i{font-style:normal;font-size:24px}.orgc .org div{flex:1;display:flex;flex-direction:column}.orgc .org .v{font-size:13px;text-align:right;max-width:45%}.orgc .arr{text-align:center;opacity:.6;line-height:1.4}
 .ins .geo{display:grid;gap:18px;grid-template-columns:minmax(160px,230px) 1fr;align-items:start}@media (max-width:720px){.ins .geo{grid-template-columns:1fr}}
@@ -187,7 +195,8 @@ if (!cfg.supabaseUrl || !cfg.supabaseKey) {
 }
 let sb;
 const S = { user: null, role: null, tab: 'overview', days: null, sessions: [], feedback: [], plots: [], farmers: [], dealers: [], techs: [], media: [], last: {}, mf: { plot: '', module: '', review: '' } };
-const canEdit = () => S.role === 'editor' || S.role === 'owner';
+const can = p => !!(S.perms && S.perms.has(p));
+const canEdit = () => can('data.write');
 const sampleTag = r => r && r.is_sample ? ' <span class="pill sample">sample</span>' : '';
 
 /* ---------- boot ---------- */
@@ -205,11 +214,15 @@ async function boot() {
 async function start() {
   if (S.recovery && S.user) return renderSetPassword();
   if (!S.user) { const n = S.note; S.note = ''; return renderLogin(n); }
-  const { data, error } = await sb.rpc('my_role');
-  S.role = !error && data ? data : null;
-  if (!S.role) return renderNoAccess(error);
+  const { data, error } = await sb.rpc('my_access');
+  S.access = !error && data ? data : null; S.role = S.access ? S.access.role : null; S.perms = new Set(S.access && S.access.perms || []);
+  if (!S.access) return renderNoAccess(error);
+  if (!S.access.active) return renderNoAccess(null, S.access.status === 'suspended' ? 'Your access is paused. Ask an admin under Access.' : 'Your access ended on ' + new Date(S.access.expires_at).toLocaleDateString() + '. Ask an admin to renew it.');
+  if (!S.access.mfa_ok) return renderMfa();
+  sb.rpc('audit_signin').then(() => {}, () => {});
+  const vis = visibleTabs(); if (!vis.some(t => t[0] === S.tab)) S.tab = vis[0][0];
   renderShell(); app.querySelector('#main').innerHTML = '<div class="skel" style="height:120px"></div><div class="skel" style="height:220px;margin-top:14px"></div>';
-  await loadAll(); renderTab();
+  await loadAll(); renderTab(); idleGuard();
 }
 
 /* ---------- login / claim ---------- */
@@ -266,24 +279,25 @@ function renderSetPassword() {
     const { error } = await sb.auth.updateUser({ password: $('#p1').value }); if (error) { n.className = 'err'; n.textContent = msg(error); return; }
     S.recovery = false; toast('Password updated.'); start(); };
 }
-function renderNoAccess(err) {
+function renderNoAccess(err, note) {
   const pub = /^https:\/\//.test(cfg.publicSiteUrl || '') ? cfg.publicSiteUrl : '';
-  app.innerHTML = `<div class="login">${logo('MDF back office', 'Team only.')}<div class="card"><h2>Signed in as ${esc(S.user.email)}</h2><p class="muted">This account is not on the MDF team yet. Ask the owner to add you under Settings → Team.</p>
-  ${err ? `<p class="err">${esc(msg(err))}</p>` : ''}
+  app.innerHTML = `<div class="login">${logo('MDF back office', 'Team only.')}<div class="card"><h2>Signed in as ${esc(S.user.email)}</h2><p class="muted">${note ? esc(note) : 'This account has no back-office role yet. Ask an admin to add you under Access.'}</p>
+  ${err ? `<p class="err">${esc(/my_access|PGRST202|schema cache/i.test(err.message || '') ? 'The 1.6.0 database step has not been run yet. A super admin pastes the 1.6.0 SQL into Supabase and presses Run.' : msg(err))}</p>` : ''}
   <div class="row">${pub ? `<a class="btn sec" href="${esc(pub)}">Open the Lead Farmer Kit</a>` : ''}<button class="btn sec" id="so">Sign out</button></div>
   <details style="margin-top:12px"><summary class="muted">First-time setup (very first account only)</summary><div class="row" style="margin-top:8px"><button class="btn" id="claim">Claim owner</button></div>
   <p class="muted" id="cn" style="margin-top:12px">Claiming works once, for the very first account. Afterwards switch public sign-ups off in Supabase → Authentication → Sign In / Providers.</p></details></div>${loginFoot()}</div>`;
   $('#so').onclick = () => sb.auth.signOut();
   $('#claim').onclick = async () => { const { data, error } = await sb.rpc('claim_first_owner');
     if (error) { $('#cn').className = 'err'; $('#cn').textContent = msg(error); return; }
-    if (data === 'owner') { toast('You are the owner.'); start(); } else { $('#cn').className = 'err'; $('#cn').textContent = 'An owner already exists. Ask them to add you.'; } };
+    if (data === 'super_admin') { toast('You are the super admin. Next: set up two-step sign-in.'); start(); } else { $('#cn').className = 'err'; $('#cn').textContent = 'An owner already exists. Ask them to add you.'; } };
 }
 
 /* ---------- shell ---------- */
-const TABS = [['overview', 'Overview'], ['trends', 'Trends'], ['places', 'Places'], ['lessons', 'Lessons'], ['sessions', 'Sessions'], ['plots', 'Demo plots'], ['questions', 'Questions'], ['media', 'Photos & videos'], ['people', 'Partners & people'], ['settings', 'Settings']];
+const TABS = [['overview', 'Overview', 'data.read'], ['trends', 'Trends', 'data.read'], ['places', 'Places', 'data.read'], ['lessons', 'Lessons', 'data.read'], ['sessions', 'Sessions', 'data.read'], ['plots', 'Demo plots', 'data.read'], ['questions', 'Questions', 'data.read'], ['media', 'Photos & videos', 'data.read'], ['people', 'Partners & people', 'data.read'], ['reports', 'Reports', ['reports.read', 'reports.board']], ['access', 'Access', 'access.read'], ['audit', 'Audit log', 'audit.read'], ['settings', 'Settings', '']];
+const visibleTabs = () => TABS.filter(t => !t[2] || [].concat(t[2]).some(can));
 const version = () => (document.querySelector('meta[name=app-version]') || {}).content || '';
 function renderShell() {
-  app.innerHTML = `<header class="hdr"><img src="assets/icon.svg" alt=""><b>MDF</b><span class="tag">back office v${esc(version())}</span><span class="sp"></span><small>${esc(S.user.email)} · ${esc(S.role)}</small>${THEME_BTNS}
+  app.innerHTML = `<header class="hdr"><img src="assets/icon.svg" alt=""><b>MDF</b><span class="tag">back office v${esc(version())}</span><span class="sp"></span><small>${esc(S.user.email)} · ${esc(S.access.label)}</small>${THEME_BTNS}
   ${cfg.publicSiteUrl ? `<a class="btn sec" href="${esc(cfg.publicSiteUrl)}" target="_blank" rel="noopener">View kit</a>` : ''}<button class="btn sec" id="so">Sign out</button></header>
   <nav role="tablist" id="nav"></nav><main id="main"></main><footer class="vfoot">MDF back office v${esc(version())} · PROMAS Digital Farmer Learning &amp; Extension</footer>`;
   $('#so').onclick = () => sb.auth.signOut();
@@ -294,7 +308,7 @@ function go(tab) { S.tab = tab; renderNav(); renderTab(); window.scrollTo(0, 0);
 function renderNav() {
   const open = S.feedback.filter(r => r.status === 'open').length, fresh = S.media.filter(r => r.review === 'new').length;
   const badge = { questions: open, media: fresh };
-  $('#nav').innerHTML = TABS.map(([id, l]) => `<button role="tab" data-tab="${id}" aria-selected="${S.tab === id}">${l}${badge[id] ? `<span class="n">${badge[id]}</span>` : ''}</button>`).join('');
+  $('#nav').innerHTML = visibleTabs().map(([id, l]) => `<button role="tab" data-tab="${id}" aria-selected="${S.tab === id}">${l}${badge[id] ? `<span class="n">${badge[id]}</span>` : ''}</button>`).join('');
 }
 async function all(table, select = '*') {
   const out = []; for (let from = 0; ; from += 1000) { const { data, error } = await sb.from(table).select(select).order('created_at', { ascending: false }).range(from, from + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; } return out;
@@ -306,11 +320,12 @@ async function load(...keys) {
   res.forEach(([k, d]) => { if (d) S[k] = d; });
 }
 async function loadAll() {
+  if (!can('data.read')) { if (can('directory.read')) await load('dealers', 'techs'); renderNav(); return; }
   await Promise.all([load(...Object.keys(LOADS)),
     sb.from('demo_events').select('created_at').order('created_at', { ascending: false }).limit(1).then(r => { S.last.events = r.data && r.data[0] && r.data[0].created_at; }, () => {})]);
   renderNav();
 }
-function renderTab() { ({ overview: tabOverview, trends: () => insPage('trends'), places: () => insPage('places'), lessons: () => insPage('lessons'), sessions: tabSessions, plots: tabPlots, questions: tabQuestions, media: tabMedia, people: tabPeople, settings: tabSettings })[S.tab](); }
+function renderTab() { ({ overview: tabOverview, trends: () => insPage('trends'), places: () => insPage('places'), lessons: () => insPage('lessons'), sessions: tabSessions, plots: tabPlots, questions: tabQuestions, media: tabMedia, people: tabPeople, reports: tabReports, access: tabAccess, audit: tabAudit, settings: tabSettings })[S.tab](); }
 
 /* ---------- Insight kit: every analytics page is built from these five pieces ----------
    window row -> Key metrics tiles (value + change vs previous period + sparkline) -> Highlights -> sections -> ranked lists -> grey note. */
@@ -611,7 +626,7 @@ function tabQuestions() {
   const pill = s => `<span class="pill ${s === 'answered' ? 'ok' : s === 'open' ? 'warn' : 'bad'}">${esc(s === 'escalated' ? 'with content team' : s)}</span>`;
   $('#main').innerHTML = `<h2>Questions from lead farmers</h2>
   ${tableCard('<th>Question</th><th>Status</th><th></th>', list.map(r => `<tr><td><span class="muted">${esc([r.village, r.district].filter(Boolean).join(', ') || 'Unknown place')} · ${esc(r.kind)} · ${ago(r.created_at)}</span>${sampleTag(r)}<div style="overflow-wrap:anywhere">${esc(r.message)}</div>${r.answer ? `<div class="muted">↳ ${esc(r.answer)}</div>` : ''}</td><td>${pill(r.status)}</td>
-    <td class="row" style="flex-wrap:nowrap">${canEdit() && r.status !== 'answered' ? `<button class="btn sec sm" data-ans="${r.id}">Answer</button>${r.status === 'open' ? `<button class="btn sec sm" data-esc="${r.id}">To content team</button>` : ''}` : ''}</td></tr>`).join(''), 'No questions yet.')}
+    <td class="row" style="flex-wrap:nowrap">${can('feedback.answer') && r.status !== 'answered' ? `<button class="btn sec sm" data-ans="${r.id}">Answer</button>${r.status === 'open' ? `<button class="btn sec sm" data-esc="${r.id}">To content team</button>` : ''}` : ''}</td></tr>`).join(''), 'No questions yet.')}
   <p class="muted" style="font-size:12px">Answers are saved here. Send them back to the lead farmer on WhatsApp too: the kit has no inbox yet.</p>`;
   $('#main').onclick = async e => { const b = e.target.closest('[data-ans],[data-esc]'); if (!b) return;
     let patch;
@@ -643,7 +658,7 @@ async function tabMedia() {
   const card = r => { const u = urls[r.storage_path];
     const media = !u ? '<div class="mm none">not loaded</div>' : r.kind === 'video' ? `<video class="mm" controls preload="metadata" src="${esc(u)}"></video>` : `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="mm" src="${esc(u)}" alt="${esc(r.caption || '')}" loading="lazy"></a>`;
     return `<div class="mcard">${media}<div style="font-size:13px;margin-top:6px"><b>${esc(r.lead_farmer || '—')}</b> · ${esc(r.village || '')}${sampleTag(r)}<br><span class="muted">${esc(fmtDate(r.taken_at || r.created_at))} · ${Math.round(r.bytes / 1024)} KB</span> ${rp(r.review)}${r.caption ? `<div>${esc(r.caption)}</div>` : ''}${r.reviewer_note ? `<div class="muted">↳ ${esc(r.reviewer_note)}</div>` : ''}</div>
-      ${canEdit() ? `<div class="row" style="gap:4px;margin-top:6px"><button class="btn sec sm" data-rv="good" data-id="${r.id}">✓ Good</button><button class="btn sec sm" data-rv="needs_help" data-id="${r.id}">Needs help</button><button class="btn sec sm" data-rv="hidden" data-id="${r.id}">Hide</button></div>` : ''}</div>`; };
+      ${can('media.review') ? `<div class="row" style="gap:4px;margin-top:6px"><button class="btn sec sm" data-rv="good" data-id="${r.id}">✓ Good</button><button class="btn sec sm" data-rv="needs_help" data-id="${r.id}">Needs help</button><button class="btn sec sm" data-rv="hidden" data-id="${r.id}">Hide</button></div>` : ''}</div>`; };
   $('#mbody').innerHTML = Object.entries(groups).map(([g, items]) => `<div class="sec" style="margin:18px 0 8px;font-weight:700">${esc(g)} <span class="muted" style="font-weight:400">(${items.length})</span></div><div class="mgrid">${items.map(card).join('')}</div>`).join('') || '<div class="card"><p class="muted" style="margin:0">No photos or videos yet. They arrive when lead farmers add them in a lesson and have signal.</p></div>';
   $('#mbody').onclick = async e => { const b = e.target.closest('[data-rv]'); if (!b) return;
     const note = b.dataset.rv === 'needs_help' ? await ask('What should the lead farmer fix?', 'Saved here. Send it on WhatsApp too.') : null;
@@ -672,7 +687,7 @@ function tabPeople() {
   ${org}
   <div class="sec" style="font-weight:700;margin:6px 0 8px">Agrodealers <span class="muted" style="font-weight:400">${S.dealers.length}</span></div>
   ${tableCard('<th>Name</th><th>District</th><th>Partnership</th><th>Digital support level</th>', S.dealers.map(d => `<tr><td>${esc(d.name)}${sampleTag(d)}</td><td>${esc(d.district || '')}</td><td>${season(d.partnership_season)}</td><td class="muted">${support(d.partnership_season)}</td></tr>`).join(''), 'No agrodealers yet.')}
-  ${canEdit() ? `<form class="card" id="df"><h3>Add an agrodealer</h3><div class="form"><div><label class="l" for="d_name">Name</label><input class="f" id="d_name" required></div><div><label class="l" for="d_district">District</label><input class="f" id="d_district"></div><div><label class="l" for="d_season">Partnership season</label><select class="f" id="d_season"><option>1</option><option>2</option><option>3</option></select></div></div><button class="btn" style="margin-top:12px" type="submit">Add agrodealer</button></form>` : ''}
+  ${canEdit() && S.access.scope === 'global' ? `<form class="card" id="df"><h3>Add an agrodealer</h3><div class="form"><div><label class="l" for="d_name">Name</label><input class="f" id="d_name" required></div><div><label class="l" for="d_district">District</label><input class="f" id="d_district"></div><div><label class="l" for="d_season">Partnership season</label><select class="f" id="d_season"><option>1</option><option>2</option><option>3</option></select></div></div><button class="btn" style="margin-top:12px" type="submit">Add agrodealer</button></form>` : ''}
   <div class="sec" style="font-weight:700;margin:22px 0 8px">Technicians <span class="muted" style="font-weight:400">${S.techs.length}</span></div>
   ${tableCard('<th>Name</th><th>Agrodealer</th><th class="num">Lead farmers</th><th>Phone</th>', S.techs.map(t => `<tr><td>${esc(t.name)}${sampleTag(t)}</td><td>${esc(dName(t.agrodealer_id))}</td><td class="num">${nf(S.farmers.filter(l => l.technician_id === t.id).length)}</td><td>${t.phone ? `<a href="https://wa.me/${esc(t.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(t.phone)}</a>` : ''}</td></tr>`).join(''), 'No technicians yet. Each agrodealer contracts one.')}
   ${canEdit() ? `<form class="card" id="tf"><h3>Add a technician</h3><div class="form"><div><label class="l" for="t_name">Name</label><input class="f" id="t_name" required></div><div><label class="l" for="t_phone">Phone (WhatsApp)</label><input class="f" id="t_phone" inputmode="tel"></div><div><label class="l" for="t_dealer">Agrodealer</label><select class="f" id="t_dealer"><option value="">—</option>${S.dealers.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div></div><button class="btn" style="margin-top:12px" type="submit">Add technician</button></form>` : ''}
@@ -686,26 +701,214 @@ function tabPeople() {
   const lf = $('#lff'); if (lf) lf.onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('lead_farmers').insert({ name: v('l_name'), sex: v('l_sex'), village: v('l_village'), district: v('l_district'), phone: v('l_phone'), agrodealer_id: v('l_dealer'), technician_id: v('l_tech') }); if (error) return toast(msg(error)); toast('Lead farmer added.'); await load('farmers'); tabPeople(); };
 }
 
+/* ---------- 1.6.0 role-based access (IAM / PAM) ---------- */
+const MFA_APPS = 'Aegis (Android), Ente Auth (Android and iPhone) or FreeOTP: free and open source';
+const TIER = { privileged: 'Privileged (PAM)', leadership: 'Leadership (C-suite)', oversight: 'Oversight', programme: 'Programme team (PROMAS)', field: 'Field: the organogram', external: 'External stakeholders', community: 'Community' };
+const dOnly = iso => iso ? new Date(iso).toLocaleDateString([], { dateStyle: 'medium' }) : '—';
+const AC = { roles: [], perms: [], rp: [], reg: [], req: [] };
+function idleGuard() { // privileged sessions end after 30 minutes without activity
+  if (!S.access || !S.access.mfa_required || idleGuard.on) return; idleGuard.on = true; let t;
+  const reset = () => { clearTimeout(t); t = setTimeout(async () => { if (!S.user) return; toast('Signed out after 30 minutes without activity.'); await sb.auth.signOut(); }, 30 * 60e3); };
+  ['click', 'keydown', 'pointermove', 'scroll', 'touchstart'].forEach(ev => document.addEventListener(ev, reset, { passive: true })); reset();
+}
+async function renderMfa() {
+  const a = S.access;
+  app.innerHTML = `<div class="login">${logo('Two-step sign-in', esc(S.user.email) + ' · ' + esc(a.label))}<div class="card" id="mfa"><p class="muted">Loading…</p></div>${loginFoot()}</div>`;
+  const box = $('#mfa'); let f;
+  try { const r = await sb.auth.mfa.listFactors(); if (r.error) throw r.error; f = r.data || {}; } catch (e) { box.innerHTML = `<p class="err">${esc(msg(e))}</p>`; return; }
+  const ok = (f.totp || []).find(x => x.status === 'verified');
+  const form = (intro, extra = '') => `${intro}${extra}<form id="mf"><label class="l" for="mc">6-digit code from the app</label><input class="f" id="mc" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required style="font-size:20px;letter-spacing:.3em;max-width:220px"><div class="row" style="margin-top:12px"><button class="btn" type="submit">Verify</button><button class="btn sec" type="button" id="so">Sign out</button></div><p class="err" id="mn" style="min-height:1.2em;margin:10px 0 0"></p></form>`;
+  let factorId;
+  if (ok) { factorId = ok.id; box.innerHTML = form(`<p style="margin-top:0">Your role, <b>${esc(a.label)}</b>, opens sensitive data, so it takes two keys, like a shop that needs both the key and the alarm code.</p><p class="muted">Open your authenticator app and type the code for MDF.</p>`); }
+  else {
+    for (const x of (f.all || []).filter(x => x.status !== 'verified')) { try { await sb.auth.mfa.unenroll({ factorId: x.id }); } catch (e) { /* stale */ } }
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'MDF ' + new Date().toISOString().slice(0, 16), issuer: 'MDF back office' });
+    if (error) { box.innerHTML = `<p class="err">${esc(msg(error))}</p><p class="muted">A super admin can check that TOTP is on in Supabase → Authentication → Multi-Factor.</p><button class="btn sec" id="so" type="button">Sign out</button>`; $('#so').onclick = () => sb.auth.signOut(); return; }
+    factorId = data.id;
+    box.innerHTML = form(`<p style="margin-top:0"><b>Set up two-step sign-in once.</b> Your role, ${esc(a.label)}, needs it.</p><ol class="muted" style="padding-left:18px"><li>Install a free authenticator app: ${MFA_APPS}.</li><li>Scan this code with it, or type the key.</li><li>Type the 6-digit code it shows.</li></ol>`,
+      `<div style="text-align:center"><img src="${esc(data.totp.qr_code)}" alt="QR code for the authenticator app" width="180" height="180" style="background:#fff;border-radius:8px;padding:6px"><div class="muted" style="font-size:12px;overflow-wrap:anywhere;margin:6px 0 4px">Key: <code>${esc(data.totp.secret)}</code></div></div>`);
+  }
+  $('#so').onclick = () => sb.auth.signOut();
+  $('#mf').onsubmit = async e => { e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: $('#mc').value.trim() });
+    if (b) b.disabled = false; if (error) { $('#mn').textContent = msg(error); return; }
+    toast('Two-step sign-in done.'); start(); };
+}
+async function renderMfaCard() {
+  const box = $('#mfac'); if (!box) return; let f = {};
+  try { const r = await sb.auth.mfa.listFactors(); f = r.data || {}; } catch (e) { /* not available */ }
+  if (!$('#mfac')) return;
+  const v = (f.totp || []).filter(x => x.status === 'verified'), need = S.access && S.access.mfa_required;
+  box.innerHTML = `<h3>Two-step sign-in</h3><p class="muted" style="margin-top:0">${need ? 'Required for your role.' : 'Optional for your role, and recommended.'} Use a free open-source app: ${MFA_APPS}.</p>
+  ${v.map(x => `<div class="idrow"><b>${esc(x.friendly_name || 'Authenticator app')}</b><span class="muted">added ${esc(dOnly(x.created_at))}</span>${need && v.length < 2 ? '' : `<button class="btn bad sm" data-mfx="${esc(x.id)}" type="button">Remove</button>`}</div>`).join('') || '<p class="muted">Not set up yet.</p>'}
+  ${v.length ? '' : '<div class="row" style="margin-top:8px"><button class="btn" id="mfadd" type="button">Set up now</button></div>'}`;
+  box.onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'mfadd') return renderMfa();
+    if (b.dataset.mfx) { const { error } = await sb.auth.mfa.unenroll({ factorId: b.dataset.mfx }); if (error) return toast(msg(error)); toast('Removed.'); renderMfaCard(); } };
+}
+const scopeText = p => {
+  const d = (p.districts || []).join(', ');
+  if (p.scope === 'global') return 'All districts';
+  if (p.scope === 'agrodealer') return (p.agrodealer || 'Agrodealer') + (d ? ' + ' + d : '');
+  if (p.scope === 'technician') return (p.technician || 'Technician') + (d ? ' + ' + d : '');
+  if (p.scope === 'reports') return (d || 'All districts') + ' · totals only';
+  return d || '—';
+};
+async function tabAccess() {
+  $('#main').innerHTML = '<h2>Access</h2><div class="skel" style="height:160px"></div>';
+  const res = await Promise.all([sb.from('rbac_roles').select('*').order('sort'), sb.from('rbac_permissions').select('*').order('sort'), sb.from('rbac_role_permissions').select('*'),
+    sb.rpc('access_register'), sb.from('access_requests').select('*').eq('status', 'pending').order('requested_at')]);
+  if (S.tab !== 'access') return;
+  const bad = res.find(r => r.error);
+  if (bad) { $('#main').innerHTML = `<h2>Access</h2><div class="card"><p class="err">${esc(msg(bad.error))}</p><p class="muted">If this says a function is missing, the 1.6.0 database step has not been run yet.</p></div>`; return; }
+  [AC.roles, AC.perms, AC.rp, AC.reg, AC.req] = res.map(r => r.data || []);
+  const R = Object.fromEntries(AC.roles.map(r => [r.role, r])), reg = AC.reg, now = Date.now();
+  const mayGrant = r => !!(r && r.grant_perm && can(r.grant_perm));
+  const n = f => reg.filter(f).length;
+  const tiles = `<div class="ins"><div class="tiles t4">${[
+    ['People with access', n(() => true)], ['Privileged (PAM)', n(p => p.tier === 'privileged')], ['Missing two-step', n(p => p.mfa_required && !p.mfa_enrolled)], ['Reviews due', n(p => p.review_due)],
+    ['No sign-in in 90 days', n(p => p.dormant)], ['Ending within 30 days', n(p => p.expires_at && +new Date(p.expires_at) > now && +new Date(p.expires_at) - now < 30 * 864e5)],
+    ['Waiting for approval', AC.req.length], ['Roles', AC.roles.length]].map(([l, v]) => insTile({ l, v: nf(v) })).join('')}</div></div>`;
+  const count = r => n(p => p.role === r);
+  const map = `<div class="card"><h3 style="margin-top:0">Role map</h3><p class="muted" style="margin-top:0">Built on the organogram. Each role gets only what its job needs (least privilege): the DJ gets the decks, the sound engineer the desk, and nobody gets the decks and the cash box.</p>
+    <div class="acmap">${Object.keys(TIER).map(t => { const rs = AC.roles.filter(r => r.tier === t); return rs.length ? `<div><div class="acth">${esc(TIER[t])}</div><div class="acrow">${rs.map(r => `<div class="acrole"><b>${esc(r.label)}</b><small class="muted">${esc(r.summary)}</small><span class="row" style="gap:4px;margin-top:auto;padding-top:6px">${r.mfa_required ? '<span class="pill warn">two-step</span>' : ''}${r.max_days ? `<span class="pill">max ${r.max_days} days</span>` : ''}${r.grant_perm ? `<span class="pill ok">${nf(count(r.role))} ${count(r.role) === 1 ? 'person' : 'people'}</span>` : '<span class="pill">kit only</span>'}</span></div>`).join('')}</div></div>` : ''; }).join('')}</div></div>`;
+  const grantable = AC.roles.filter(mayGrant);
+  const form = grantable.length ? `<form class="card" id="gf"><h3>Give or change access</h3><p class="muted" style="margin-top:0">The person creates an account on the sign-in page first. Every change needs a reason and goes into the audit log. You cannot change your own access.</p>
+   <div class="form"><div><label class="l" for="g_em">Email</label><input class="f" id="g_em" type="email" required></div>
+   <div><label class="l" for="g_ro">Role</label><select class="f" id="g_ro">${grantable.map(r => `<option value="${r.role}">${esc(r.label)}</option>`).join('')}</select></div>
+   <div data-sc="agrodealer"><label class="l" for="g_ag">Agrodealer</label><select class="f" id="g_ag"><option value="">—</option>${S.dealers.map(d => `<option value="${d.id}">${esc(d.name)}${d.district ? ' · ' + esc(d.district) : ''}</option>`).join('')}</select></div>
+   <div data-sc="technician"><label class="l" for="g_te">Technician record</label><select class="f" id="g_te"><option value="">—</option>${S.techs.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
+   <div data-sc="district agrodealer technician reports"><label class="l" for="g_di">Districts (comma separated)</label><input class="f" id="g_di" placeholder="Lichinga, Cuamba"></div>
+   <div><label class="l" for="g_ex">Access ends</label><input class="f" id="g_ex" type="date"></div>
+   <div style="grid-column:1/-1"><label class="l" for="g_re">Reason: who asked, ticket or purpose</label><input class="f" id="g_re" required minlength="5" maxlength="300"></div></div>
+   <p class="muted" id="g_help" style="font-size:12px;margin:10px 0"></p><button class="btn" type="submit">Save access</button></form>` : '';
+  const who = id => (reg.find(p => p.user_id === id) || {}).email || 'another admin';
+  const reqs = AC.req.length ? `<div class="card"><h3>Waiting for a second super admin</h3><p class="muted" style="margin-top:0">Admin and super admin grants need two people, like a bank vault with two keys.</p>${AC.req.map(q => `<div class="idrow"><b>${esc(q.target_email || q.target)}</b><span class="pill warn">${esc((R[q.role] || {}).label || q.role)}</span><span class="muted" style="flex-basis:100%">asked by ${esc(who(q.requested_by))} on ${esc(dOnly(q.requested_at))}: ${esc(q.reason)}</span>${can('access.approve') && q.requested_by !== S.user.id && q.target !== S.user.id ? `<button class="btn sm" data-qa="${q.id}" type="button">Approve</button><button class="btn bad sm" data-qr="${q.id}" type="button">Refuse</button>` : '<span class="muted">needs another super admin</span>'}</div>`).join('')}</div>` : '';
+  const mfaCell = p => p.mfa_enrolled ? '<span class="pill ok">on</span>' : p.mfa_required ? '<span class="pill bad">missing</span>' : '<span class="pill">optional</span>';
+  const flags = p => [p.status !== 'active' ? `<span class="pill ${p.status === 'expired' ? 'bad' : 'warn'}">${esc(p.status)}</span>` : '', p.review_due ? '<span class="pill warn">review due</span>' : '', p.dormant ? '<span class="pill">inactive 90 days</span>' : ''].join(' ');
+  const acts = p => p.user_id === S.user.id ? '<span class="muted">you</span>' : [can('access.review') ? `<button class="btn sec sm" data-k="${p.user_id}" type="button" title="Access review: still needed">Keep</button>` : '',
+    mayGrant(R[p.role]) ? `<button class="btn sec sm" data-s="${p.user_id}" data-on="${p.status === 'suspended' ? 0 : 1}" type="button">${p.status === 'suspended' ? 'Resume' : 'Pause'}</button><button class="btn bad sm" data-x="${p.user_id}" type="button">Remove</button>` : ''].join('');
+  const table = tableCard('<th>Person</th><th>Role</th><th>Scope</th><th>Two-step</th><th>Last sign-in</th><th>Ends</th><th>Last review</th><th></th>', reg.map(p => `<tr><td><b>${esc(p.email)}</b><div class="muted" style="font-size:12px">given by ${esc(p.granted_by || '—')} · ${esc(dOnly(p.granted_at))}${p.reason ? ' · ' + esc(p.reason) : ''}</div></td><td>${esc(p.label)} ${flags(p)}</td><td>${esc(scopeText(p))}</td><td>${mfaCell(p)}</td><td>${esc(dOnly(p.last_sign_in_at))}</td><td>${esc(dOnly(p.expires_at))}</td><td>${esc(dOnly(p.last_reviewed_at))}${p.reviewed_by ? `<div class="muted" style="font-size:12px">${esc(p.reviewed_by)}</div>` : ''}</td><td class="row" style="flex-wrap:nowrap;gap:4px">${acts(p)}</td></tr>`).join(''), 'Nobody has access yet.');
+  const has = new Set(AC.rp.map(x => x.role + '|' + x.perm)), short = r => r.label.split(' (')[0];
+  const extra = [['Two-step sign-in', r => r.mfa_required ? 'required' : '—'], ['Scope', r => ({ global: 'all', agrodealer: 'own shop', technician: 'own farmers', district: 'district', reports: 'totals', none: '—' })[r.scope]], ['Review every', r => r.review_days ? r.review_days + ' d' : '—'], ['Longest grant', r => r.max_days ? r.max_days + ' d' : '—']];
+  const matrix = `<div class="card tw mxw"><table class="mx"><thead><tr><th>Permission</th>${AC.roles.map(r => `<th title="${esc(r.label)}">${esc(short(r))}</th>`).join('')}</tr></thead><tbody>${AC.perms.map(p => `<tr><td>${esc(p.label)}</td>${AC.roles.map(r => `<td class="c">${has.has(r.role + '|' + p.perm) ? '●' : ''}</td>`).join('')}</tr>`).join('')}${extra.map(([l, f]) => `<tr><td class="muted">${l}</td>${AC.roles.map(r => `<td class="c muted">${esc(f(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="mxn">${AC.roles.map(r => `<div class="card"><b>${esc(r.label)}</b><div class="row" style="gap:4px;margin-top:6px">${AC.perms.filter(p => has.has(r.role + '|' + p.perm)).map(p => `<span class="pill">${esc(p.label)}</span>`).join('') || '<span class="muted">No back-office access</span>'}</div></div>`).join('')}</div>`;
+  $('#main').innerHTML = `<div class="row sp"><h2>Access</h2><div class="row noprint"><button class="btn sec" id="csvr" type="button">Access register CSV</button><button class="btn sec" id="csvm" type="button">Matrix CSV</button></div></div>
+   ${tiles}${reqs}${form}<div class="sec" style="font-weight:700;margin:22px 0 8px">Who has access <span class="muted" style="font-weight:400">${nf(reg.length)}</span></div>${table}
+   <p class="muted" style="font-size:12px">Access review: privileged roles every 90 days, others every 180 days. Press Keep for each person who still needs access, Remove for anyone who does not. Nobody can review or change their own access.</p>
+   <div class="sec" style="font-weight:700;margin:22px 0 8px">Who can do what</div>${matrix}${map}`;
+  const sc = () => { const r = R[$('#g_ro').value]; if (!r) return;
+    document.querySelectorAll('#gf [data-sc]').forEach(d => d.style.display = d.dataset.sc.split(' ').includes(r.scope) ? '' : 'none');
+    const ex = $('#g_ex'); ex.min = new Date(now + 864e5).toISOString().slice(0, 10); ex.max = r.max_days ? new Date(now + r.max_days * 864e5).toISOString().slice(0, 10) : '';
+    if (r.max_days && !ex.value) ex.value = ex.max; ex.required = !!r.max_days;
+    $('#g_help').textContent = r.summary + (r.mfa_required ? ' Needs two-step sign-in.' : '') + (r.max_days ? ` Ends after ${r.max_days} days at most.` : ' Leave the end date empty for staff.') + (r.tier === 'privileged' ? ' A second super admin approves when there is one.' : ''); };
+  const gf = $('#gf'); if (gf) { $('#g_ro').onchange = () => { $('#g_ex').value = ''; sc(); }; sc();
+    gf.onsubmit = async e => { e.preventDefault(); const val = id => $('#' + id).value.trim() || null;
+      const { data, error } = await sb.rpc('access_grant', { p_email: val('g_em'), p_role: $('#g_ro').value, p_agrodealer: val('g_ag'), p_technician: val('g_te'),
+        p_districts: ($('#g_di').value || '').split(',').map(s => s.trim()).filter(Boolean), p_expires: val('g_ex') ? new Date(val('g_ex') + 'T23:59:59').toISOString() : null, p_reason: val('g_re') });
+      if (error) return toast(msg(error));
+      if (data === 'no_account') return toast('No account with that email yet. Ask them to press Create account first.');
+      toast(data === 'pending_approval' ? 'Saved. A second super admin must approve it.' : 'Access saved: ' + (R[data] || {}).label); tabAccess(); }; }
+  $('#csvr').onclick = () => downloadCSV('access-register', reg.map(p => ({ email: p.email, role: p.label, scope: scopeText(p), status: p.status, two_step: p.mfa_enrolled ? 'on' : p.mfa_required ? 'MISSING' : 'optional', last_sign_in: p.last_sign_in_at, ends: p.expires_at, granted_by: p.granted_by, granted_at: p.granted_at, reason: p.reason, last_review: p.last_reviewed_at, reviewed_by: p.reviewed_by, review_due: p.review_due, inactive_90_days: p.dormant })));
+  $('#csvm').onclick = () => downloadCSV('role-matrix', AC.perms.map(p => Object.assign({ permission: p.label }, Object.fromEntries(AC.roles.map(r => [r.label, has.has(r.role + '|' + p.perm) ? 'yes' : '']))))
+    .concat(extra.map(([l, f]) => Object.assign({ permission: l }, Object.fromEntries(AC.roles.map(r => [r.label, f(r)]))))));
+  $('#main').onclick = async e => { const b = e.target.closest('[data-k],[data-s],[data-x],[data-qa],[data-qr]'); if (!b) return; let r;
+    if (b.dataset.k) { const note = await ask('Keep this access?', 'A short note for the review record.', 'Still needed for the pilot'); if (note === null) return; r = await sb.rpc('access_review', { p_user: b.dataset.k, p_keep: true, p_note: note }); }
+    else if (b.dataset.s) { const on = b.dataset.on === '1'; const why = await ask(on ? 'Pause this access?' : 'Resume this access?', 'Reason (it goes into the audit log).'); if (!why) return; r = await sb.rpc('access_suspend', { p_user: b.dataset.s, p_suspend: on, p_reason: why }); }
+    else if (b.dataset.x) { const why = await ask('Remove this access?', 'Reason (it goes into the audit log). The account stays, but sees nothing.'); if (!why) return; r = await sb.rpc('access_revoke', { p_user: b.dataset.x, p_reason: why }); }
+    else { const ok = !!b.dataset.qa; const note = await ask(ok ? 'Approve this grant?' : 'Refuse this grant?', 'Note for the record.', ok ? 'Checked' : ''); if (note === null) return; r = await sb.rpc('access_decide', { p_id: +(b.dataset.qa || b.dataset.qr), p_approve: ok, p_note: note }); }
+    if (r.error) return toast(msg(r.error)); toast('Saved and logged.'); tabAccess(); };
+}
+const ACT = { 'access.granted': 'Access given', 'access.changed': 'Access changed', 'access.revoked': 'Access removed', 'access.reviewed_keep': 'Review: kept', 'access.requested': 'Asked for approval', 'access.request_rejected': 'Approval refused', 'session.start': 'Signed in', 'data.insert': 'Added a row', 'data.update': 'Edited a row', 'data.delete': 'Deleted a row', claim_first_owner: 'Claimed first owner', set_admin_role: 'Role set (old)', admin_grant: 'Team member added (old)' };
+async function tabAudit() {
+  $('#main').innerHTML = '<h2>Audit log</h2><div class="skel" style="height:200px"></div>';
+  const [lg, rg] = await Promise.all([sb.from('admin_audit_log').select('seq,at,actor_email,actor_role,action,target,detail,aal').order('seq', { ascending: false }).limit(1000), can('access.read') ? sb.rpc('access_register') : Promise.resolve({ data: [] })]);
+  if (S.tab !== 'audit') return;
+  if (lg.error) { $('#main').innerHTML = `<h2>Audit log</h2><div class="card"><p class="err">${esc(msg(lg.error))}</p></div>`; return; }
+  const mail = Object.fromEntries((rg.data || []).map(p => [p.user_id, p.email])), all = lg.data || [];
+  const f = S.af || '', rows = all.filter(r => !f || r.action.startsWith(f));
+  const about = r => { const d = r.detail || {}; if (r.target) return mail[r.target] || ('account ' + String(r.target).slice(0, 8)); if (d.table) return d.table.replace(/_/g, ' ') + (d.id ? ' #' + String(d.id).slice(0, 8) : ''); return ''; };
+  const how = r => { const d = r.detail || {}; const ch = d.new && d.old ? Object.keys(d.new).filter(k => JSON.stringify(d.new[k]) !== JSON.stringify(d.old[k])).map(k => `${k}: ${d.old[k] ?? '—'} → ${d.new[k] ?? '—'}`).join('; ') : d.new ? `role ${d.new.role}` : d.old ? `was ${d.old.role}` : d.columns ? 'changed ' + d.columns.join(', ') : d.role ? 'role ' + d.role : '';
+    return [ch, d.reason ? '“' + d.reason + '”' : '', d.via ? 'via ' + d.via.replace(/_/g, ' ') : '', d.sod ? '⚠ ' + d.sod : ''].filter(Boolean).join(' · '); };
+  $('#main').innerHTML = `<div class="row sp"><h2>Audit log <span class="muted" style="font-weight:400">${nf(rows.length)}</span></h2><div class="row noprint"><select class="f" id="af" style="width:auto">${[['', 'Everything'], ['access.', 'Access changes'], ['data.', 'Data changes'], ['session.', 'Sign-ins']].map(([v, l]) => `<option value="${v}" ${v === f ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sec" id="av" type="button">Check the chain</button><button class="btn sec" id="csv" type="button">Export CSV</button></div></div>
+   <div class="card" id="avr"><p class="muted" style="margin:0">Every role change, review, approval, edit and delete is written here and can never be edited or deleted, not even by a super admin. Each entry carries a fingerprint of the one before, like numbered, sealed pages in a ledger: <b>Check the chain</b> proves nothing was changed.</p></div>
+   ${tableCard('<th>When</th><th>Who</th><th>What</th><th>About</th><th>Details</th>', rows.slice(0, 500).map(r => `<tr><td>${esc(fmtDate(r.at))}<div class="muted" style="font-size:11px">#${r.seq}</div></td><td>${esc(r.actor_email || '—')}<div class="muted" style="font-size:12px">${esc(r.actor_role || '')}${r.aal === 'aal2' ? ' · two-step' : ''}</div></td><td>${esc(ACT[r.action] || r.action)}</td><td>${esc(about(r))}</td><td class="muted" style="font-size:12px;overflow-wrap:anywhere">${esc(how(r))}</td></tr>`).join(''), 'Nothing logged yet.')}
+   <p class="muted" style="font-size:12px">Showing the latest 500. Kit uploads from phones are not admin actions, so they are not listed here. Sign-in history also stays in Supabase → Authentication → Logs.</p>`;
+  $('#af').onchange = e => { S.af = e.target.value; tabAudit(); };
+  $('#csv').onclick = () => downloadCSV('audit-log', rows.map(r => ({ seq: r.seq, at: r.at, who: r.actor_email, role: r.actor_role, two_step: r.aal === 'aal2', action: r.action, about: about(r), details: how(r) })));
+  $('#av').onclick = async () => { const { data, error } = await sb.rpc('audit_verify'); const x = data && data[0];
+    $('#avr').innerHTML = error ? `<p class="err" style="margin:0">${esc(msg(error))}</p>` : x.ok ? `<p class="ok" style="margin:0">✓ Chain intact: ${nf(x.rows_checked)} entries checked, nothing changed or removed.</p>` : `<p class="err" style="margin:0">✗ The chain breaks at entry #${x.first_bad_seq}. Someone with database access changed history. Tell the super admins and the auditor.</p>`; };
+}
+/* Board reports (executive summary, full report): stored in the database, readable only by roles with reports.board (RLS) */
+const mdInline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<i>$2</i>')
+  .replace(/\[(Virtually Certain|Highly Confident|Moderately Confident|Speculative|Low Confidence)([^\]]*)\]/g, (m, k, r) => `<span class="conf ${k.split(' ')[0].toLowerCase()}" title="Confidence rating">${k}${r}</span>`);
+function md(src) {
+  const L = String(src || '').replace(/\r/g, '').split('\n'), out = []; let i = 0;
+  while (i < L.length) { const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    if (/^#\s/.test(l)) { out.push(`<h2 class="dt">${mdInline(l.slice(2))}</h2>`); i++; continue; }
+    if (/^##\s/.test(l)) { out.push(`<h3>${mdInline(l.slice(3))}</h3>`); i++; continue; }
+    if (/^---+$/.test(l.trim())) { out.push('<hr>'); i++; continue; }
+    if (/^\|/.test(l)) { const rows = []; while (i < L.length && /^\|/.test(L[i])) { if (!/^\|\s*-{3}/.test(L[i])) rows.push(L[i].trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())); i++; }
+      out.push(`<div class="card tw"><table><thead><tr>${rows[0].map(c => `<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); continue; }
+    if (/^- /.test(l)) { const it = []; while (i < L.length && /^- /.test(L[i])) { const t = L[i].slice(2); const box = /^\[( |x)\] /.exec(t); it.push(box ? `<li class="tk"><span aria-hidden="true">${box[1] === 'x' ? '☑' : '☐'}</span> ${mdInline(t.slice(4))}</li>` : `<li>${mdInline(t)}</li>`); i++; } out.push(`<ul>${it.join('')}</ul>`); continue; }
+    if (/^\d+\. /.test(l)) { const it = []; while (i < L.length && /^\d+\. /.test(L[i])) { it.push(`<li>${mdInline(L[i].replace(/^\d+\. /, ''))}</li>`); i++; } out.push(`<ol>${it.join('')}</ol>`); continue; }
+    const para = []; while (i < L.length && L[i].trim() && !/^(#|\||- |\d+\. |---)/.test(L[i])) { para.push(L[i]); i++; }
+    out.push(`<p>${mdInline(para.join(' '))}</p>`); }
+  return out.join('');
+}
+async function tabReports() {
+  if (can('reports.board') && !S.boardList) { const r = await sb.rpc('board_reports_list'); S.boardList = r.error ? [] : r.data || []; if (r.error) toast(msg(r.error)); }
+  if (S.tab !== 'reports') return;
+  const pages = (can('reports.board') ? S.boardList.map(r => [r.slug, r.title.replace(/^MDF pilot:\s*/i, '').replace(/^./, c => c.toUpperCase())]) : []).concat(can('reports.read') ? [['numbers', 'Live numbers']] : []);
+  if (!pages.length) { $('#main').innerHTML = '<h2>Reports</h2><div class="card"><p class="muted" style="margin:0">No reports are published for your role yet.</p></div>'; return; }
+  if (!pages.some(p => p[0] === S.rp)) S.rp = pages[0][0];
+  $('#main').innerHTML = `<div class="row noprint" id="rsub" role="tablist" style="gap:6px;margin-bottom:14px">${pages.map(([k, l]) => `<button class="btn ${k === S.rp ? '' : 'sec'} sm" data-rp="${esc(k)}" role="tab" aria-selected="${k === S.rp}" type="button">${esc(l)}</button>`).join('')}</div><div id="rbody"><div class="skel" style="height:200px"></div></div>`;
+  $('#rsub').onclick = e => { const b = e.target.closest('[data-rp]'); if (b) { S.rp = b.dataset.rp; tabReports(); } };
+  if (S.rp === 'numbers') return reportNumbers();
+  const { data, error } = await sb.rpc('board_report', { p_slug: S.rp }); if (S.tab !== 'reports' || !$('#rbody')) return;
+  const r = data && data[0];
+  if (error || !r) { $('#rbody').innerHTML = `<div class="card"><p class="err" style="margin:0">${esc(error ? msg(error) : 'Report not found.')}</p></div>`; return; }
+  $('#rbody').innerHTML = `<div class="row sp noprint"><span class="muted" style="font-size:13px">Confidential: for C-suite and stakeholders · published ${esc(dOnly(r.published_at))} · your opening is logged</span><button class="btn" id="pr" type="button">Print or save as PDF</button></div><article class="doc">${md(r.body_md)}</article>`;
+  $('#pr').onclick = () => window.print();
+}
+async function reportNumbers() {
+  const { data, error } = await sb.rpc('report_aggregates'); if (S.tab !== 'reports' || !$('#rbody')) return;
+  if (error) { $('#rbody').innerHTML = `<div class="card"><p class="err">${esc(msg(error))}</p></div>`; return; }
+  const months = S.rm ?? 0, cut = months ? new Date(new Date().getFullYear(), new Date().getMonth() - months + 1, 1) : null;
+  const rows = (data || []).filter(r => !cut || new Date(r.month) >= cut), t = k => rows.reduce((a, r) => a + (+r[k] || 0), 0);
+  const F = t('farmers'), Sx = t('sessions');
+  const group = (key, lab) => { const m = {}; rows.forEach(r => { const k = r[key] || '—'; m[k] = (m[k] || 0) + (+r.farmers || 0); }); const list = Object.entries(m).filter(([, v]) => v).sort((a, b) => b[1] - a[1]); const top = list.length ? list[0][1] : 1;
+    return list.map(([k, v]) => `<div class="hbar"><span class="t" title="${esc(lab(k))}">${esc(lab(k))}</span><span class="b"><i style="width:${Math.round(100 * v / top)}%"></i></span><span class="v">${nf(v)}</span></div>`).join('') || '<div class="ins"><div class="none">No trainings in this period.</div></div>'; };
+  const bym = {}; rows.forEach(r => { const k = String(r.month).slice(0, 7); const o = bym[k] ||= { month: k, sessions: 0, farmers: 0, women: 0, could_demonstrate: 0, questions: 0, media: 0 }; ['sessions', 'farmers', 'women', 'could_demonstrate', 'questions', 'media'].forEach(c => o[c] += +r[c] || 0); });
+  const ml = Object.values(bym).sort((a, b) => b.month.localeCompare(a.month));
+  const a = S.access || {}, scope = a.scope === 'global' || !(a.districts || []).length ? 'All districts' : (a.districts || []).map(d => d.replace(/\b\w/g, c => c.toUpperCase())).join(', ');
+  $('#rbody').innerHTML = `<div class="ins"><div class="row sp"><h2>Live numbers</h2><div class="row noprint"><select class="f" id="rm" style="width:auto">${[[0, 'Lifetime'], [1, 'This month'], [3, 'Last 3 months'], [6, 'Last 6 months'], [12, 'Last 12 months']].map(([v, l]) => `<option value="${v}" ${v === months ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sec" id="csv" type="button">Export CSV</button><button class="btn" id="pr" type="button">Print or save as PDF</button></div></div>
+   <p class="muted" style="margin-top:0">${esc(scope)} · totals only, no names or phone numbers · ${esc(new Date().toLocaleDateString([], { dateStyle: 'long' }))}</p>
+   <div class="tiles t4">${[['Farmers trained', nf(F)], ['Women', F ? pct(t('women'), F) + '%' : '–'], ['Training sessions', nf(Sx)], ['Full 6-step lessons', Sx ? pct(t('full_sequence'), Sx) + '%' : '–'],
+     ['Could demonstrate', F ? pct(t('could_demonstrate'), F) + '%' : '–'], ['Questions asked', nf(t('questions'))], ['Photos & videos', nf(t('media'))], ['Avg farmers per training', Sx ? Math.round(F / Sx) : '–']].map(([l, v]) => insTile({ l, v })).join('')}</div>
+   <div class="tops" style="margin-top:18px"><div><div class="sec">Farmers trained by district</div>${group('district', k => k)}</div><div><div class="sec">By crop</div>${group('crop', k => k === '—' ? 'Not given' : cropLab(k))}</div><div><div class="sec">By module</div>${group('module_id', k => MODULES[k] || k)}</div></div>
+   <div class="sec">By month</div>${tableCard('<th>Month</th><th class="num">Sessions</th><th class="num">Farmers</th><th class="num">Women</th><th class="num">Could demonstrate</th><th class="num">Questions</th><th class="num">Photos</th>', ml.map(m => `<tr><td>${esc(new Date(m.month + '-01T12:00').toLocaleDateString([], { month: 'long', year: 'numeric' }))}</td><td class="num">${nf(m.sessions)}</td><td class="num">${nf(m.farmers)}</td><td class="num">${nf(m.women)}</td><td class="num">${nf(m.could_demonstrate)}</td><td class="num">${nf(m.questions)}</td><td class="num">${nf(m.media)}</td></tr>`).join(''), 'No activity in this period.')}
+   <p class="muted" style="font-size:12px">Counted from what lead farmers send from the kit. Yield is not measured yet.</p></div>`;
+  $('#rm').onchange = e => { S.rm = +e.target.value; reportNumbers(); };
+  $('#pr').onclick = () => window.print();
+  $('#csv').onclick = () => downloadCSV('report', ml);
+}
+
 /* ---------- settings ---------- */
 function tabSettings() {
-  const owner = S.role === 'owner';
+  const a = S.access;
   $('#main').innerHTML = `<h2>Settings</h2>
-  <div class="card" id="team"><h3>Team</h3><p class="muted">Loading…</p></div>
+  <div class="card"><h3>My access</h3><div class="idrow"><b>${esc(a.label)}</b><span class="muted">${esc(scopeText(a))}</span>${a.expires_at ? `<span class="pill warn">ends ${esc(dOnly(a.expires_at))}</span>` : ''}</div>
+  <p class="muted" style="margin:8px 0 0">${can('access.read') ? 'Team, roles, approvals and the access review are under the <a href="#" data-go="access">Access</a> tab.' : 'To change your access, ask an admin.'}</p></div>
+  <div class="card" id="mfac"><h3>Two-step sign-in</h3><p class="muted">Loading…</p></div>
   <div class="card" id="sec"><h3>Sign-in methods</h3><p class="muted">Loading…</p></div>
   <form class="card" id="cp"><h3>Change password</h3><div class="row"><input class="f" id="np" type="password" autocomplete="new-password" minlength="8" placeholder="New password (8+ characters)" style="flex:1;min-width:200px" required><button class="btn" type="submit">Update</button></div></form>
   <div class="card"><h3>Appearance</h3><p class="muted" style="margin:0">The round button cycles Light → Dark → Auto (Auto follows your device). Warm adds an amber layer for night work. Both are saved in this browser.</p></div>
-  <div class="card"><h3>Safety checklist</h3><ul class="muted" style="margin:0;padding-left:18px"><li>This page uses only the publishable key. Never put the service_role key in any file.</li><li>After the owner account exists, turn OFF “Allow new users to sign up” in Supabase → Authentication → Sign In / Providers.</li><li>Viewers can read everything; editors can also answer, review and add; only the owner can change the team.</li><li>Field photos stay in a private bucket and open through links that expire after 1 hour.</li></ul></div>`;
+  <div class="card"><h3>Safety checklist</h3><ul class="muted" style="margin:0;padding-left:18px"><li>This page uses only the publishable key. Never put the service_role key in any file.</li><li>After the owner account exists, turn OFF “Allow new users to sign up” in Supabase → Authentication → Sign In / Providers.</li><li>Each role sees only its own slice (agrodealer: own shop; technician: own lead farmers and districts; stakeholders: totals only). The full matrix is under Access.</li><li>Privileged roles (super admin, admin, C-suite, auditor, programme manager) need two-step sign-in and sign out after 30 idle minutes.</li><li>Every access change and every delete goes into the sealed audit log. Run the access review every 90 days.</li><li>Field photos stay in a private bucket and open through links that expire after 1 hour.</li></ul></div>`;
   $('#cp').onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: $('#np').value }); if (error) toast(msg(error)); else { toast('Password updated.'); $('#np').value = ''; } };
-  renderTeam(owner); renderSecurity();
-}
-async function renderTeam(owner) {
-  const box = $('#team'); const { data, error } = await sb.rpc('admin_team'); if (!$('#team')) return;
-  const missing = error && /admin_team|admin_grant|schema cache|does not exist|PGRST202/i.test(error.message || '');
-  box.innerHTML = `<h3>Team</h3>${missing ? '<p class="muted">One step left: open <b>supabase/migrations/20261127000000_team_by_email.sql</b>, paste its contents into the Supabase SQL editor and press Run. Then reload this tab.</p>' : error ? `<p class="err">${esc(msg(error))}</p>` :
-    (data || []).map(m => `<div class="idrow"><b>${esc(m.email)}</b><span class="pill ${m.role === 'owner' ? 'ok' : ''}">${esc(m.role)}</span><span class="muted">since ${esc(new Date(m.since).toLocaleDateString())}</span></div>`).join('')}
-  ${owner && !missing ? `<form id="af" style="margin-top:12px"><p class="muted" style="margin:0 0 8px">They create an account on the sign-in page first; then enter the same email here.</p><div class="row"><input class="f" id="ae" type="email" placeholder="email@example.org" style="flex:1;min-width:200px" required><select class="f" id="ar" style="width:auto"><option value="editor">Editor</option><option value="viewer">Viewer</option><option value="owner">Owner</option></select><button class="btn" type="submit">Add to team</button></div></form>` : owner ? '' : '<p class="muted" style="margin:8px 0 0">Only the owner can add people.</p>'}`;
-  const af = $('#af'); if (af) af.onsubmit = async e => { e.preventDefault(); const { data: r, error: er } = await sb.rpc('admin_grant', { p_email: $('#ae').value.trim(), p_role: $('#ar').value });
-    if (er) return toast(msg(er)); if (r === 'no_account') return toast('No account with that email yet. Ask them to press Create account first.'); toast('Added as ' + r + '.'); renderTeam(owner); };
+  $('#main').querySelectorAll('[data-go]').forEach(x => x.onclick = e => { e.preventDefault(); go(x.dataset.go); });
+  renderMfaCard(); renderSecurity();
 }
 async function renderSecurity() {
   const box = $('#sec'); if (!box) return;
