@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="1.4.1">
+<meta name="app-version" content="1.5.0">
 <title>MDF back office</title>
 <meta name="theme-color" content="#0f1512">
 <meta name="color-scheme" content="dark light">
@@ -120,6 +120,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 @keyframes skel{0%{opacity:.45}50%{opacity:.9}100%{opacity:.45}}.skel{background:var(--card);border-radius:8px;animation:skel 1.3s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.skel{animation:none}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:8px;padding:9px 14px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}#toast.show{opacity:1}
 .vfoot{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 32px}
+.orgc .org{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line,#2e4535);border-radius:12px}.orgc .org i{font-style:normal;font-size:24px}.orgc .org div{flex:1;display:flex;flex-direction:column}.orgc .org .v{font-size:13px;text-align:right;max-width:45%}.orgc .arr{text-align:center;opacity:.6;line-height:1.4}
 .ins .geo{display:grid;gap:18px;grid-template-columns:minmax(160px,230px) 1fr;align-items:start}@media (max-width:720px){.ins .geo{grid-template-columns:1fr}}
 .ins .city{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.ins .city b{font-size:20px;font-variant-numeric:tabular-nums}
 .map{width:100%;max-width:520px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
@@ -164,6 +165,20 @@ const msg = e => plain((e && (e.message || e.error_description)) || String(e || 
 const app = $('#app');
 
 const MODULES = { m1: '1 Preparing for planting', m2: '2 Planting correctly', m3: '3 Early crop management', m4: '4 Crop protection', m5: '5 Harvesting & marketing' };
+/* Crops, organogram and season (Ed, 2026-11-29). Keep in step with content.js in the kit. */
+const CROP_GROUPS = [['field', 'Field crops'], ['horti', 'Horticulture']];
+const CROPS = { maize: ['Maize', 'field'], sesame: ['Sesame', 'field'], pigeonpea: ['Pigeon pea', 'field'], groundnut: ['Groundnuts', 'field'], tomato: ['Tomato', 'horti'], cabbage: ['Cabbage', 'horti'], onion: ['Onion', 'horti'], leafy: ['Couve / leafy vegetables', 'horti'] };
+const cropLab = k => (CROPS[k] || [k])[0];
+const cropOpts = sel => CROP_GROUPS.map(([g, l]) => `<optgroup label="${l}">${Object.entries(CROPS).filter(([, v]) => v[1] === g).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v[0]}</option>`).join('')}</optgroup>`).join('');
+const ROLES = { agrodealer: 'Agrodealer (owner/manager)', technician: 'Technician', lead_farmer: 'Lead farmer', farmer: 'Farmer' };
+const ORG = { leadFarmers: 300, districts: 11, groupMin: 8, groupMax: 25 };
+/* Season: starts in November (December in some regions), ends around April/May. -1 in a Period picker = this season so far. */
+function season(now = new Date()) {
+  const m = now.getMonth() + 1, y = now.getFullYear(), inS = m >= 11 || m <= 5, y0 = m >= 11 ? y : y - 1;
+  const start = inS ? new Date(y0, 10, 1) : new Date(y, 10, 1);
+  return { inSeason: inS, label: inS ? `${y0}/${String(y0 + 1).slice(2)}` : `${y}/${String(y + 1).slice(2)}`, start, month: inS ? (m >= 11 ? m - 10 : m + 2) : 0, len: 7 };
+}
+const seasonDays = () => { const s = season(); return s.inSeason ? Math.max(1, Math.ceil((Date.now() - +s.start) / 864e5)) : 0; };
 const STEPS = { introduce: '1 Introduce', explain: '2 Explain', demonstrate: '3 Demonstrate', practice: '4 Practice', check: '5 Check', reinforce: '6 Reinforce', plot: 'Demo plot' };
 
 if (!cfg.supabaseUrl || !cfg.supabaseKey) {
@@ -171,7 +186,7 @@ if (!cfg.supabaseUrl || !cfg.supabaseKey) {
   return;
 }
 let sb;
-const S = { user: null, role: null, tab: 'overview', days: null, sessions: [], feedback: [], plots: [], farmers: [], dealers: [], media: [], last: {}, mf: { plot: '', module: '', review: '' } };
+const S = { user: null, role: null, tab: 'overview', days: null, sessions: [], feedback: [], plots: [], farmers: [], dealers: [], techs: [], media: [], last: {}, mf: { plot: '', module: '', review: '' } };
 const canEdit = () => S.role === 'editor' || S.role === 'owner';
 const sampleTag = r => r && r.is_sample ? ' <span class="pill sample">sample</span>' : '';
 
@@ -284,7 +299,7 @@ function renderNav() {
 async function all(table, select = '*') {
   const out = []; for (let from = 0; ; from += 1000) { const { data, error } = await sb.from(table).select(select).order('created_at', { ascending: false }).range(from, from + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; } return out;
 }
-const LOADS = { sessions: 'training_sessions', feedback: 'feedback', plots: 'demo_plots', farmers: 'lead_farmers', dealers: 'agrodealers', media: 'step_media' };
+const LOADS = { sessions: 'training_sessions', feedback: 'feedback', plots: 'demo_plots', farmers: 'lead_farmers', dealers: 'agrodealers', techs: 'technicians', media: 'step_media' };
 async function load(...keys) {
   const res = await Promise.all(keys.map(k => all(LOADS[k]).then(d => [k, d], e => [k, null, e])));
   const bad = res.find(r => r[2]); if (bad) toast('Load problem (' + bad[0] + '): ' + msg(bad[2]));
@@ -299,7 +314,7 @@ function renderTab() { ({ overview: tabOverview, trends: () => insPage('trends')
 
 /* ---------- Insight kit: every analytics page is built from these five pieces ----------
    window row -> Key metrics tiles (value + change vs previous period + sparkline) -> Highlights -> sections -> ranked lists -> grey note. */
-const WINDOWS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year'], [0, 'Season (lifetime)']];
+const WINDOWS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [-1, 'This season (Nov–May)'], [365, '1 year'], [0, 'Lifetime']];
 const insWindow = (days, id = 'insr') => `<div class="row sp"><span>${days === 0 ? '<span class="life">Lifetime</span>' : ''}</span>
     <div class="row"><label class="muted" for="${id}">Window</label><select id="${id}" class="f" style="width:auto">${WINDOWS.map(([v, l]) => `<option value="${v}" ${v === days ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`;
 function sparkBars(vals, label) {
@@ -328,6 +343,7 @@ function insWire(el, sel = 'insr') {
 /* the window as [start, end) plus the previous window of the same length; lifetime = everything */
 function win(days) {
   const now = Date.now(), d = 864e5;
+  if (days === -1) days = seasonDays() || 30; // off-season: last 30 days
   if (!days) { const first = Math.min(now, ...S.sessions.map(r => +new Date(r.created_at))); const n = Math.max(1, Math.ceil((now - first) / d) + 1); return { from: now - n * d, to: now + 1, pfrom: 0, pto: 0, n, life: true }; }
   return { from: now - days * d, to: now + 1, pfrom: now - 2 * days * d, pto: now - days * d, n: days, life: false };
 }
@@ -342,14 +358,14 @@ const MOZ = {"W":600,"H":563,"L0":32.6,"A0":-9.6,"c":0.97155,"k":68.6189,"zwe":"
 const DR_M = { farmers: 'Farmers trained', women: 'Women reached', sessions: 'Training sessions', lead_farmers: 'Active lead farmers', demonstrate: 'Could demonstrate', questions: 'Questions', media: 'Photos & videos' };
 const DR_SRC = { farmers: 'sessions', women: 'sessions', sessions: 'sessions', lead_farmers: 'sessions', demonstrate: 'sessions', questions: 'feedback', media: 'media' };
 const DR_VAL = { farmers: r => +r.farmers_present || 0, women: r => +r.women_present || 0, demonstrate: r => +r.could_demonstrate || 0 };
-const DR_G = { none: 'Nothing (total)', module: 'Module', step: 'Lesson step', district: 'District', village: 'Village', lead_farmer: 'Lead farmer', crop: 'Crop', lang: 'Language', kind: 'Question type', plot: 'Demo plot' };
-const DR_GK = { module: r => r.module_id || 'plot', step: r => r.step_id || '??', district: r => r.district || '??', village: r => r.village ? r.village + '|' + (r.district || '') : '??', lead_farmer: r => r.lead_farmer || '??', crop: r => r.crop || '??', lang: r => r.lang || '??', kind: r => r.kind || '??', plot: r => r.plot_code || '??' };
-const DR_OK = { sessions: ['module', 'district', 'village', 'lead_farmer', 'crop', 'lang'], feedback: ['district', 'village', 'kind'], media: ['module', 'step', 'district', 'village', 'lead_farmer', 'plot'] };
+const DR_G = { none: 'Nothing (total)', module: 'Module', step: 'Lesson step', district: 'District', village: 'Village', lead_farmer: 'Lead farmer', crop: 'Crop', lang: 'Language', kind: 'Question type', plot: 'Demo plot', role: 'Role (organogram)' };
+const DR_GK = { module: r => r.module_id || 'plot', step: r => r.step_id || '??', district: r => r.district || '??', village: r => r.village ? r.village + '|' + (r.district || '') : '??', lead_farmer: r => r.lead_farmer || '??', crop: r => r.crop || '??', lang: r => r.lang || '??', kind: r => r.kind || '??', plot: r => r.plot_code || '??', role: r => r.reporter_role || '??' };
+const DR_OK = { sessions: ['module', 'district', 'village', 'lead_farmer', 'crop', 'lang', 'role'], feedback: ['district', 'village', 'kind', 'role'], media: ['module', 'step', 'district', 'village', 'lead_farmer', 'plot', 'crop', 'role'] };
 const LANGS = { en: 'English', pt: 'Português', vmw: 'Emakhuwa', yao: 'Ciyao', nya: 'Cinyanja' };
 const DR_PAL = ['#e8b923', '#5cc27a', '#60A5FA', '#F472B6', '#A78BFA', '#F87171'];
 const DR_ALL = Object.keys(DR_M), DR_SES = ['farmers', 'women', 'sessions', 'lead_farmers', 'demonstrate'];
 const DR_T = {
-  trends: { title: 'Trends', help: 'Pick a measure, split it, and click any row to zoom in.', m: DR_ALL, groups: ['none', 'module', 'step', 'district', 'village', 'lead_farmer', 'crop', 'lang', 'kind', 'plot'], g: 'none', next: ['module', 'district', 'village', 'lead_farmer', 'step', 'kind', 'plot', 'lang', 'crop'] },
+  trends: { title: 'Trends', help: 'Pick a measure, split it, and click any row to zoom in.', m: DR_ALL, groups: ['none', 'module', 'step', 'district', 'village', 'lead_farmer', 'role', 'crop', 'lang', 'kind', 'plot'], g: 'none', next: ['module', 'district', 'village', 'lead_farmer', 'step', 'kind', 'plot', 'lang', 'crop', 'role'] },
   places: { title: 'Places', help: 'Where farmers are trained. Click a district to see its villages.', m: DR_ALL, groups: ['district', 'village'], g: 'district', next: ['village', 'lead_farmer', 'module', 'kind', 'step'], map: true },
   lessons: { title: 'Lessons', help: 'How each module lands. Click a module to see where it is taught.', m: DR_SES.concat(['media']), groups: ['module', 'step', 'district', 'village', 'lead_farmer', 'lang'], g: 'module', next: ['district', 'village', 'lead_farmer', 'step', 'lang'] }
 };
@@ -362,11 +378,14 @@ function drLab(g, k) {
   if (g === 'step') return STEPS[k] || k;
   if (g === 'village') return String(k).split('|').filter(Boolean).join(', ');
   if (g === 'lang') return LANGS[k] || k;
+  if (g === 'crop') return cropLab(k);
+  if (g === 'role') return ROLES[k] || k;
   return k;
 }
 const iso = t => new Date(t).toISOString().slice(0, 10);
 /* All of it runs in the browser on rows already loaded: a pilot season is a few thousand rows at most. */
 function drCompute(m, g, days, filters) {
+  if (days === -1) days = seasonDays() || 30;
   const src = DR_SRC[m], d = 864e5, now = Date.now();
   let rows = S[src].filter(r => Object.entries(filters).every(([k, f]) => !drOk(m, k) || DR_GK[k](r) === f.v));
   const life = !days, first = Math.min(now, ...rows.map(r => +new Date(r.created_at)));
@@ -447,7 +466,7 @@ function insDrill(box, tab) {
     <div><label for="drg">Split by</label><select id="drg" class="f">${gOpts.map(k => `<option value="${k}" ${k === st.g ? 'selected' : ''}>${DR_G[k]}</option>`).join('')}</select></div>
     <div><label for="drd">Period</label><select id="drd" class="f">${WINDOWS.map(([v, l]) => `<option value="${v}" ${v === days ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
     <div class="row" style="gap:6px;margin:10px 0">${chips || '<span class="muted" style="font-size:12px">Showing everything. Click a row below to narrow down.</span>'}${chips ? '<button class="btn sec sm" id="drreset">Clear</button>' : ''}</div>
-    <div class="row" style="align-items:baseline;gap:10px"><div class="bignum">${drFmt(st.m, t.this)}</div>${drChg(t.this, t.prev, life)}<span class="muted" style="font-size:12px">${life ? 'since the first record' : 'vs the previous ' + o.days + ' days (' + drFmt(st.m, t.prev) + ')'}</span></div>
+    <div class="row" style="align-items:baseline;gap:10px"><div class="bignum">${drFmt(st.m, t.this)}</div>${drChg(t.this, t.prev, life)}<span class="muted" style="font-size:12px">${life ? 'since the first record' : (days === -1 && season().inSeason ? 'season ' + season().label + ' so far, ' : '') + 'vs the previous ' + o.days + ' days (' + drFmt(st.m, t.prev) + ')'}</span></div>
     ${drChart(o, st.m, st.g, labels)}${map}
     ${rows.length ? `<div style="overflow-x:auto"><table class="dt"><thead><tr><th>${DR_G[st.g]}</th>${life ? '' : '<th class="num">Previous</th>'}<th class="num">This period</th>${life ? '' : '<th class="num">Change</th>'}</tr></thead><tbody>${shown.map((r, i) => `<tr><td>${canDrill && r.gk !== '??' ? `<button class="lk" data-row="${i}" title="Zoom in on this">${esc(labels[r.gk])}</button>` : esc(labels[r.gk] || 'All')}</td>${life ? '' : `<td class="num">${drFmt(st.m, r.prev)}</td>`}<td class="num">${drFmt(st.m, r.this)}</td>${life ? '' : `<td class="num">${drChg(r.this, r.prev, life)}</td>`}</tr>`).join('')}</tbody></table></div>${rows.length > 12 ? `<button class="btn sec" id="drmore" style="margin-top:8px">${S.drAll ? 'Show fewer' : 'Show all ' + rows.length}</button>` : ''}` : '<p class="muted">Nothing here for this selection. Try a longer period or clear a filter.</p>'}
     <p class="muted" style="font-size:12px;margin-top:14px">Phones send records when they have signal, so the last few days can still grow. ${st.m === 'lead_farmers' ? 'Active lead farmers counts phones that sent at least one session.' : ''}</p>`;
@@ -496,11 +515,25 @@ function tabOverview() {
   const topVil = sumBy(cur, r => [r.village, r.district].filter(Boolean).join(', ') || null, r => r.farmers_present).slice(0, 6);
   const plotsActive = S.plots.filter(p => p.status === 'established' || p.status === 'harvested').length;
   const samples = S.sessions.some(r => r.is_sample);
+  // programme targets from the organogram: 300 lead farmers, 11 districts, 8-25 farmers per training
+  const sz = cur.filter(r => r.farmers_present > 0), avg = sz.length ? Math.round(sum(sz, 'farmers_present') / sz.length) : null;
+  const inRange = pct(sz.filter(r => r.farmers_present >= ORG.groupMin && r.farmers_present <= ORG.groupMax).length, sz.length);
+  const dReached = new Set(cur.map(r => String(r.district || '').trim().toLowerCase()).filter(Boolean)).size;
+  const sn = season(), seasonLine = sn.inSeason ? `Season <b>${sn.label}</b>: month ${sn.month} of ${sn.len} (November, or December in some regions, to April/May).` : `Off-season. Season <b>${sn.label}</b> starts in November (December in some regions).`;
+  const prog = [
+    insTile({ l: `Active lead farmers / ${ORG.leadFarmers}`, v: `${nf(a.active)} <small class="muted" style="font-size:14px">${pct(a.active, ORG.leadFarmers)}%</small>`, go: 'lead_farmers' }),
+    insTile({ l: `Districts reached / ${ORG.districts}`, v: `${nf(dReached)} <small class="muted" style="font-size:14px">${pct(Math.min(dReached, ORG.districts), ORG.districts)}%</small>` }),
+    insTile({ l: `Average group (aim ${ORG.groupMin}–${ORG.groupMax})`, v: avg === null ? null : nf(avg) }),
+    insTile({ l: `Trainings with ${ORG.groupMin}–${ORG.groupMax} farmers`, v: inRange === null ? null : inRange + '%' })
+  ].join('');
+  if (avg !== null && (avg < ORG.groupMin || avg > ORG.groupMax)) hl.push({ icon: '👥', label: 'Group size', html: `Average training has <b>${avg}</b> farmers, outside the usual ${ORG.groupMin}–${ORG.groupMax}. ${avg > ORG.groupMax ? 'Large groups get less hands-on practice.' : 'Check the lead farmers are inviting their community.'}` });
   const last = t => (S[t][0] || {}).created_at;
   const health = [['Sessions', last('sessions')], ['Questions', last('feedback')], ['Kit events', S.last.events], ['Photos & videos', last('media')], ['Demo plots', last('plots')]];
 
   $('#main').innerHTML = `<div class="ins"><h2>Overview</h2><div id="insbody">${insWindow(days)}
+    <p class="muted" style="margin:0 0 6px">🗓️ ${seasonLine}</p>
     <div class="sec">Key metrics</div><div class="tiles">${tiles}</div>
+    <div class="sec">Programme targets <span class="muted" style="font-weight:400;font-size:12px">agrodealer → technician → 300 lead farmers in 11 districts → 8–25 farmers per training</span> <button class="lk" data-go="people">Organogram</button></div><div class="tiles t4">${prog}</div>
     <div class="sec">Highlights</div>${insHighlights(hl)}
     <div class="sec">Learning by module <span class="muted" style="font-weight:400;font-size:12px">share of farmers who could demonstrate the practice</span></div><div class="card">${modBars}</div>
     <div class="sec">Still to measure</div><div class="tiles t4">
@@ -538,8 +571,8 @@ const tableCard = (head, rows, empty) => rows ? `<div class="card tw"><table><th
 function tabSessions() {
   const rows = S.sessions;
   $('#main').innerHTML = `<div class="row sp"><h2>Training sessions <span class="muted" style="font-weight:400">${nf(rows.length)}</span></h2><button class="btn sec" id="csv">Export CSV</button></div>
-  ${tableCard('<th>When</th><th>Lead farmer</th><th>Village / district</th><th>Module</th><th class="num">Steps</th><th class="num">Present (women)</th><th class="num">Could demonstrate</th>',
-    rows.map(r => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.lead_farmer || '—')}${sampleTag(r)}</td><td>${esc([r.village, r.district].filter(Boolean).join(', '))}</td><td>${esc(MODULES[r.module_id] || r.module_id)}</td><td class="num">${r.steps_completed}/6</td><td class="num">${r.farmers_present} (${r.women_present})</td><td class="num">${r.could_demonstrate} <span class="muted">${r.farmers_present ? pct(r.could_demonstrate, r.farmers_present) + '%' : ''}</span></td></tr>`).join(''),
+  ${tableCard('<th>When</th><th>Lead farmer</th><th>Village / district</th><th>Crop · module</th><th class="num">Steps</th><th class="num">Present (women)</th><th class="num">Could demonstrate</th>',
+    rows.map(r => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.lead_farmer || '—')}${r.reporter_role && r.reporter_role !== 'lead_farmer' ? ` <small class="muted">${esc(ROLES[r.reporter_role] || r.reporter_role)}</small>` : ''}${sampleTag(r)}</td><td>${esc([r.village, r.district].filter(Boolean).join(', '))}</td><td>${esc(cropLab(r.crop))} · ${esc(MODULES[r.module_id] || r.module_id)}</td><td class="num">${r.steps_completed}/6</td><td class="num">${r.farmers_present} (${r.women_present})</td><td class="num">${r.could_demonstrate} <span class="muted">${r.farmers_present ? pct(r.could_demonstrate, r.farmers_present) + '%' : ''}</span></td></tr>`).join(''),
     'No sessions yet. They arrive when lead farmers finish a lesson and have signal.')}`;
   $('#csv').onclick = () => downloadCSV('sessions', rows);
 }
@@ -551,7 +584,7 @@ function tabPlots() {
   $('#main').innerHTML = `<div class="row sp"><h2>Demonstration plots <span class="muted" style="font-weight:400">${S.plots.length}</span></h2><button class="btn sec" id="csv">Export CSV</button></div>
   ${canEdit() ? `<form class="card" id="pf"><h3>Add a plot</h3><div class="form">
     <div><label class="l" for="p_lf">Lead farmer</label><select class="f" id="p_lf"><option value="">—</option>${S.farmers.map(l => `<option value="${l.id}">${esc(l.name)} · ${esc(l.village || '')}</option>`).join('')}</select></div>
-    <div><label class="l" for="p_crop">Crop</label><select class="f" id="p_crop"><option>maize</option><option>groundnut</option><option>sesame</option><option>pigeonpea</option></select></div>
+    <div><label class="l" for="p_crop">Crop</label><select class="f" id="p_crop">${cropOpts('maize')}</select></div>
     <div><label class="l" for="p_var">Variety</label><input class="f" id="p_var"></div>
     <div><label class="l" for="p_date">Planting date</label><input class="f" id="p_date" type="date"></div>
     <div><label class="l" for="p_lat">Latitude</label><input class="f" id="p_lat" inputmode="decimal"></div>
@@ -560,7 +593,7 @@ function tabPlots() {
   </div><button class="btn" style="margin-top:12px" type="submit">Save plot</button></form>` : ''}
   ${tableCard('<th>Lead farmer</th><th>Crop / variety</th><th>Planted</th><th class="num">Week</th><th>Status</th><th>Map</th><th class="num">Yield kg/ha</th>',
     S.plots.map(p => { const wk = p.planting_date ? Math.floor((Date.now() - new Date(p.planting_date)) / 6048e5) : null;
-      return `<tr><td>${esc(lfName(p.lead_farmer_id))}${sampleTag(p)}</td><td>${esc(p.crop)} ${esc(p.variety || '')}</td><td>${esc(p.planting_date || '—')}</td><td class="num">${wk ?? '—'}</td><td>${pill(p.status)}</td><td>${p.lat != null ? `<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${+p.lat}&mlon=${+p.lon}#map=15/${+p.lat}/${+p.lon}">OSM</a>` : '—'}</td><td class="num">${p.final_yield_kg_ha ?? '—'}</td></tr>`; }).join(''),
+      return `<tr><td>${esc(lfName(p.lead_farmer_id))}${sampleTag(p)}</td><td>${esc(cropLab(p.crop))} ${esc(p.variety || '')}</td><td>${esc(p.planting_date || '—')}</td><td class="num">${wk ?? '—'}</td><td>${pill(p.status)}</td><td>${p.lat != null ? `<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${+p.lat}&mlon=${+p.lon}#map=15/${+p.lat}/${+p.lon}">OSM</a>` : '—'}</td><td class="num">${p.final_yield_kg_ha ?? '—'}</td></tr>`; }).join(''),
     'No plots yet.')}
   <p class="muted" style="font-size:12px">Stage-by-stage observations: technicians collect them offline with the KoboToolbox form (SETUP.md step 6). Photos from lead farmers show up under Photos &amp; videos.</p>`;
   $('#csv').onclick = () => downloadCSV('demo_plots', S.plots);
@@ -625,17 +658,32 @@ function tabPeople() {
   const season = s => s === 1 ? 'New' : s === 2 ? '2nd season' : '3rd+ (graduating)';
   const support = s => s === 1 ? 'Kits, plot instructions, calendar' : s === 2 ? '+ monitoring, regular audio/video, feedback' : 'Runs content, calendar and monitoring with less PROMAS support';
   const trained = {}; S.sessions.forEach(r => { if (r.lead_farmer) trained[r.lead_farmer] = (trained[r.lead_farmer] || 0) + r.farmers_present; });
+  const tName = id => (S.techs.find(t => t.id === id) || {}).name || '—';
+  const active = new Set(S.sessions.map(r => r.device_id)).size, distr = new Set(S.farmers.map(l => String(l.district || '').trim().toLowerCase()).filter(Boolean)).size;
+  const sz = S.sessions.filter(r => r.farmers_present > 0), avg = sz.length ? Math.round(sum(sz, 'farmers_present') / sz.length) : null;
+  const box = (icon, title, what, now) => `<div class="org"><i aria-hidden="true">${icon}</i><div><b>${title}</b><small class="muted">${what}</small></div><span class="v">${now}</span></div>`;
+  const org = `<div class="card orgc"><h3 style="margin-top:0">Organogram</h3>
+    ${box('🏪', 'Agrodealer (owner/manager)', 'Contracts a technician.', `${nf(S.dealers.length)} registered`)}<div class="arr">↓</div>
+    ${box('🧑‍🔧', 'Technician', 'Trains the lead farmers in a district.', `${nf(S.techs.length)} registered`)}<div class="arr">↓</div>
+    ${box('🌽', 'Lead farmers', `Set up a demo plot, then train farmers in their community. Target ${ORG.leadFarmers} in ${ORG.districts} districts.`, `${nf(S.farmers.length)} registered in ${nf(distr)} districts · ${nf(active)} active`)}<div class="arr">↓</div>
+    ${box('👩‍🌾', 'Farmers', `Join the trainings: usually ${ORG.groupMin} to ${ORG.groupMax} per training.`, avg === null ? 'no trainings yet' : `average ${avg} per training`)}
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Kit users pick their role under Me; Trends can split any measure by Role.</p></div>`;
   $('#main').innerHTML = `<h2>Partners &amp; people</h2>
+  ${org}
   <div class="sec" style="font-weight:700;margin:6px 0 8px">Agrodealers <span class="muted" style="font-weight:400">${S.dealers.length}</span></div>
   ${tableCard('<th>Name</th><th>District</th><th>Partnership</th><th>Digital support level</th>', S.dealers.map(d => `<tr><td>${esc(d.name)}${sampleTag(d)}</td><td>${esc(d.district || '')}</td><td>${season(d.partnership_season)}</td><td class="muted">${support(d.partnership_season)}</td></tr>`).join(''), 'No agrodealers yet.')}
   ${canEdit() ? `<form class="card" id="df"><h3>Add an agrodealer</h3><div class="form"><div><label class="l" for="d_name">Name</label><input class="f" id="d_name" required></div><div><label class="l" for="d_district">District</label><input class="f" id="d_district"></div><div><label class="l" for="d_season">Partnership season</label><select class="f" id="d_season"><option>1</option><option>2</option><option>3</option></select></div></div><button class="btn" style="margin-top:12px" type="submit">Add agrodealer</button></form>` : ''}
+  <div class="sec" style="font-weight:700;margin:22px 0 8px">Technicians <span class="muted" style="font-weight:400">${S.techs.length}</span></div>
+  ${tableCard('<th>Name</th><th>Agrodealer</th><th class="num">Lead farmers</th><th>Phone</th>', S.techs.map(t => `<tr><td>${esc(t.name)}${sampleTag(t)}</td><td>${esc(dName(t.agrodealer_id))}</td><td class="num">${nf(S.farmers.filter(l => l.technician_id === t.id).length)}</td><td>${t.phone ? `<a href="https://wa.me/${esc(t.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(t.phone)}</a>` : ''}</td></tr>`).join(''), 'No technicians yet. Each agrodealer contracts one.')}
+  ${canEdit() ? `<form class="card" id="tf"><h3>Add a technician</h3><div class="form"><div><label class="l" for="t_name">Name</label><input class="f" id="t_name" required></div><div><label class="l" for="t_phone">Phone (WhatsApp)</label><input class="f" id="t_phone" inputmode="tel"></div><div><label class="l" for="t_dealer">Agrodealer</label><select class="f" id="t_dealer"><option value="">—</option>${S.dealers.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div></div><button class="btn" style="margin-top:12px" type="submit">Add technician</button></form>` : ''}
   <div class="sec" style="font-weight:700;margin:22px 0 8px">Lead farmers <span class="muted" style="font-weight:400">${S.farmers.length}</span></div>
-  ${tableCard('<th>Name</th><th>Sex</th><th>Village / district</th><th>Agrodealer</th><th class="num">Farmers trained</th><th>Phone</th>', S.farmers.map(l => `<tr><td>${esc(l.name)}${sampleTag(l)}</td><td>${esc(l.sex || '')}</td><td>${esc([l.village, l.district].filter(Boolean).join(', '))}</td><td>${esc(dName(l.agrodealer_id))}</td><td class="num">${nf(trained[l.name] || 0)}</td><td>${l.phone ? `<a href="https://wa.me/${esc(l.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(l.phone)}</a>` : ''}</td></tr>`).join(''), 'No lead farmers yet.')}
-  ${canEdit() ? `<form class="card" id="lff"><h3>Add a lead farmer</h3><div class="form"><div><label class="l" for="l_name">Name</label><input class="f" id="l_name" required></div><div><label class="l" for="l_sex">Sex</label><select class="f" id="l_sex"><option value="">—</option><option value="f">F</option><option value="m">M</option></select></div><div><label class="l" for="l_village">Village</label><input class="f" id="l_village"></div><div><label class="l" for="l_district">District</label><input class="f" id="l_district"></div><div><label class="l" for="l_phone">Phone (WhatsApp)</label><input class="f" id="l_phone" inputmode="tel"></div><div><label class="l" for="l_dealer">Agrodealer</label><select class="f" id="l_dealer"><option value="">—</option>${S.dealers.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div></div><button class="btn" style="margin-top:12px" type="submit">Add lead farmer</button></form>` : ''}
+  ${tableCard('<th>Name</th><th>Sex</th><th>Village / district</th><th>Agrodealer · technician</th><th class="num">Farmers trained</th><th>Phone</th>', S.farmers.map(l => `<tr><td>${esc(l.name)}${sampleTag(l)}</td><td>${esc(l.sex || '')}</td><td>${esc([l.village, l.district].filter(Boolean).join(', '))}</td><td>${esc(dName(l.agrodealer_id))} · ${esc(tName(l.technician_id))}</td><td class="num">${nf(trained[l.name] || 0)}</td><td>${l.phone ? `<a href="https://wa.me/${esc(l.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(l.phone)}</a>` : ''}</td></tr>`).join(''), 'No lead farmers yet.')}
+  ${canEdit() ? `<form class="card" id="lff"><h3>Add a lead farmer</h3><div class="form"><div><label class="l" for="l_name">Name</label><input class="f" id="l_name" required></div><div><label class="l" for="l_sex">Sex</label><select class="f" id="l_sex"><option value="">—</option><option value="f">F</option><option value="m">M</option></select></div><div><label class="l" for="l_village">Village</label><input class="f" id="l_village"></div><div><label class="l" for="l_district">District</label><input class="f" id="l_district"></div><div><label class="l" for="l_phone">Phone (WhatsApp)</label><input class="f" id="l_phone" inputmode="tel"></div><div><label class="l" for="l_dealer">Agrodealer</label><select class="f" id="l_dealer"><option value="">—</option>${S.dealers.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div><div><label class="l" for="l_tech">Technician</label><select class="f" id="l_tech"><option value="">—</option>${S.techs.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div></div><button class="btn" style="margin-top:12px" type="submit">Add lead farmer</button></form>` : ''}
   <p class="muted" style="font-size:12px">“Farmers trained” matches the name a lead farmer types in the kit, so keep names spelled the same in both places.</p>`;
   const v = id => $('#' + id).value.trim() || null;
   const df = $('#df'); if (df) df.onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('agrodealers').insert({ name: v('d_name'), district: v('d_district'), partnership_season: +v('d_season') || 1 }); if (error) return toast(msg(error)); toast('Agrodealer added.'); await load('dealers'); tabPeople(); };
-  const lf = $('#lff'); if (lf) lf.onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('lead_farmers').insert({ name: v('l_name'), sex: v('l_sex'), village: v('l_village'), district: v('l_district'), phone: v('l_phone'), agrodealer_id: v('l_dealer') }); if (error) return toast(msg(error)); toast('Lead farmer added.'); await load('farmers'); tabPeople(); };
+  const tf = $('#tf'); if (tf) tf.onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('technicians').insert({ name: v('t_name'), phone: v('t_phone'), agrodealer_id: v('t_dealer') }); if (error) return toast(msg(error)); toast('Technician added.'); await load('techs'); tabPeople(); };
+  const lf = $('#lff'); if (lf) lf.onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('lead_farmers').insert({ name: v('l_name'), sex: v('l_sex'), village: v('l_village'), district: v('l_district'), phone: v('l_phone'), agrodealer_id: v('l_dealer'), technician_id: v('l_tech') }); if (error) return toast(msg(error)); toast('Lead farmer added.'); await load('farmers'); tabPeople(); };
 }
 
 /* ---------- settings ---------- */
